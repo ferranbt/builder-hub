@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"os"
 	"os/signal"
@@ -113,6 +114,10 @@ var flags = []cli.Flag{
 		Usage:   "Use inmemory secrets service for testing",
 		EnvVars: []string{"MOCK_SECRETS"},
 	},
+	&cli.StringSliceFlag{
+		Name:  "builder-config", // this name should be changed
+		Usage: "Initial set of builders (used for testing)",
+	},
 }
 
 func main() {
@@ -144,6 +149,7 @@ func runCli(cCtx *cli.Context) error {
 	adminBasicUser := cCtx.String("admin-basic-user")
 	adminPasswordBcrypt := cCtx.String("admin-basic-password-bcrypt")
 	disableAdminAuth := cCtx.Bool("disable-admin-auth")
+	initialBuilders := cCtx.StringSlice("builder-config")
 
 	logTags := map[string]string{
 		"version": common.Version,
@@ -206,6 +212,13 @@ func runCli(cCtx *cli.Context) error {
 		GracefulShutdownDuration: 30 * time.Second,
 		ReadTimeout:              60 * time.Second,
 		WriteTimeout:             30 * time.Second,
+	}
+
+	if disableAdminAuth {
+		// init the initial builders
+		for _, cfg := range initialBuilders {
+			builderHub.RegisterCredentialsForBuilder(context.Background...)
+		}
 	}
 
 	srv, err := httpserver.NewHTTPServer(cfg, builderHandler, adminHandler)
